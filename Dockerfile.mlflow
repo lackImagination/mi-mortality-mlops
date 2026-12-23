@@ -1,0 +1,7 @@
+FROM python:3.13-slim
+
+ENV PIP_NO_CACHE_DIR=1
+RUN pip install mlflow==3.5.0 SQLAlchemy==2.0.43
+WORKDIR /mlflow
+EXPOSE 5000
+CMD ["mlflow", "server", "--host", "0.0.0.0", "--port", "5000", "--backend-store-uri", "sqlite:////mlflow/mlflow.db", "--artifacts-destination", "/mlflow/artifacts", "--serve-artifacts"]

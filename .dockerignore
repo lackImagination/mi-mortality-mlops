@@ -1,0 +1,12 @@
+.venv
+.git
+.dvc
+mlruns
+logs
+storage
+data
+metrics
+models
+MLOps_1.ipynb
+**/__pycache__
+.pytest_cache

@@ -1,0 +1,113 @@
+{
+  "annotations": {"list": []},
+  "editable": true,
+  "graphTooltip": 0,
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Запросов / сек",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 5, "w": 6, "x": 0, "y": 0},
+      "targets": [{"refId": "A", "expr": "sum(rate(mi_http_requests_total[5m]))"}],
+      "fieldConfig": {"defaults": {"unit": "reqps", "decimals": 2}, "overrides": []}
+    },
+    {
+      "type": "stat",
+      "title": "p95 задержки /predict",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 5, "w": 6, "x": 6, "y": 0},
+      "targets": [{"refId": "A", "expr": "histogram_quantile(0.95, sum by (le) (rate(mi_http_request_duration_seconds_bucket{endpoint=\"/predict\"}[5m])))"}],
+      "fieldConfig": {"defaults": {"unit": "s", "decimals": 4, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 0.25}, {"color": "red", "value": 1}]}}, "overrides": []}
+    },
+    {
+      "type": "stat",
+      "title": "Доля ошибок 5xx",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 5, "w": 6, "x": 12, "y": 0},
+      "targets": [{"refId": "A", "expr": "sum(rate(mi_http_requests_total{status=~\"5..\"}[5m])) / clamp_min(sum(rate(mi_http_requests_total[5m])), 0.000000001)"}],
+      "fieldConfig": {"defaults": {"unit": "percentunit", "decimals": 2, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 0.01}, {"color": "red", "value": 0.05}]}}, "overrides": []}
+    },
+    {
+      "type": "stat",
+      "title": "Всего прогнозов",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 5, "w": 6, "x": 18, "y": 0},
+      "targets": [{"refId": "A", "expr": "mi_predictions_total"}],
+      "fieldConfig": {"defaults": {"unit": "none", "decimals": 0}, "overrides": []}
+    },
+    {
+      "type": "timeseries",
+      "title": "Задержка HTTP",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 5},
+      "targets": [
+        {"refId": "A", "expr": "histogram_quantile(0.50, sum by (le) (rate(mi_http_request_duration_seconds_bucket{endpoint=\"/predict\"}[5m])))", "legendFormat": "p50"},
+        {"refId": "B", "expr": "histogram_quantile(0.95, sum by (le) (rate(mi_http_request_duration_seconds_bucket{endpoint=\"/predict\"}[5m])))", "legendFormat": "p95"},
+        {"refId": "C", "expr": "histogram_quantile(0.99, sum by (le) (rate(mi_http_request_duration_seconds_bucket{endpoint=\"/predict\"}[5m])))", "legendFormat": "p99"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []}
+    },
+    {
+      "type": "timeseries",
+      "title": "Вероятность положительного класса",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 5},
+      "targets": [{"refId": "A", "expr": "rate(mi_prediction_probability_sum[5m]) / clamp_min(rate(mi_prediction_probability_count[5m]), 0.000000001)", "legendFormat": "Средняя вероятность"}],
+      "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1}, "overrides": []}
+    },
+    {
+      "type": "gauge",
+      "title": "Доля признаков с дрейфом",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 6, "w": 8, "x": 0, "y": 13},
+      "targets": [{"refId": "A", "expr": "mi_drift_feature_share"}],
+      "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 0.1}, {"color": "red", "value": 0.2}]}}, "overrides": []}
+    },
+    {
+      "type": "gauge",
+      "title": "Максимальный PSI",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 6, "w": 8, "x": 8, "y": 13},
+      "targets": [{"refId": "A", "expr": "max(mi_drift_psi)"}],
+      "fieldConfig": {"defaults": {"unit": "none", "min": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 0.1}, {"color": "red", "value": 0.2}]}}, "overrides": []}
+    },
+    {
+      "type": "stat",
+      "title": "Рекомендовано переобучение",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 6, "w": 8, "x": 16, "y": 13},
+      "targets": [{"refId": "A", "expr": "mi_retrain_recommended"}],
+      "fieldConfig": {"defaults": {"mappings": [{"type": "value", "options": {"0": {"text": "Нет", "color": "green"}, "1": {"text": "Да", "color": "red"}}}]}, "overrides": []}
+    },
+    {
+      "type": "timeseries",
+      "title": "Качество по обратной связи",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 16, "x": 0, "y": 19},
+      "targets": [
+        {"refId": "A", "expr": "mi_online_quality{metric=\"pr_auc\"}", "legendFormat": "PR-AUC"},
+        {"refId": "B", "expr": "mi_online_quality{metric=\"roc_auc\"}", "legendFormat": "ROC-AUC"},
+        {"refId": "C", "expr": "mi_online_quality{metric=\"recall\"}", "legendFormat": "Recall"},
+        {"refId": "D", "expr": "mi_online_quality{metric=\"f1\"}", "legendFormat": "F1"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "none", "min": 0, "max": 1}, "overrides": []}
+    },
+    {
+      "type": "stat",
+      "title": "Размечено обратной связью",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 19},
+      "targets": [{"refId": "A", "expr": "mi_feedback_count"}],
+      "fieldConfig": {"defaults": {"unit": "none", "decimals": 0}, "overrides": []}
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "style": "dark",
+  "tags": ["mlops", "model-monitoring"],
+  "templating": {"list": []},
+  "time": {"from": "now-6h", "to": "now"},
+  "timezone": "browser",
+  "title": "MI model — MLOps monitoring",
+  "version": 1
+}

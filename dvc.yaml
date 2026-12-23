@@ -1,0 +1,49 @@
+stages:
+  download:
+    cmd: python -m src.data download
+    params:
+      - data.url
+      - data.sha256
+    outs:
+      - data/raw/MI.data
+
+  prepare:
+    cmd: python -m src.data prepare
+    deps:
+      - data/raw/MI.data
+      - src/data.py
+      - src/features.py
+    params:
+      - seed
+      - split.test_size
+    outs:
+      - data/processed/train.csv
+      - data/processed/test.csv
+      - data/reference/reference.csv
+    metrics:
+      - metrics/data.json
+
+  train:
+    cmd: python -m src.train
+    deps:
+      - data/processed/train.csv
+      - data/processed/test.csv
+      - src/config.py
+      - src/features.py
+      - src/model.py
+      - src/train.py
+      - src/transformers.py
+    params:
+      - seed
+      - split.cv_folds
+      - model
+      - threshold
+      - training
+      - quality_gate
+      - mlflow
+    outs:
+      - models/model.joblib
+      - models/metadata.json
+    metrics:
+      - metrics/final_metrics.json
+      - metrics/cv_metrics.json

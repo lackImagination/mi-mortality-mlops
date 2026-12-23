@@ -1,0 +1,50 @@
+seed: 42
+
+data:
+  url: https://archive.ics.uci.edu/static/public/579/myocardial+infarction+complications.zip
+  sha256: d3bf6a8cc162f592a7376c7238b8f92b97a529ac6be6f461095b9071ec1647a4
+  raw_path: data/raw/MI.data
+
+split:
+  test_size: 0.2
+  cv_folds: 5
+
+model:
+  type: hist_gradient_boosting
+  class_weight: balanced
+  learning_rate: 0.038471898492485085
+  max_iter: 200
+  max_leaf_nodes: 15
+  min_samples_leaf: 20
+  l2_regularization: 2.339586455122247
+  sparse_threshold: 0.60
+
+threshold:
+  strategy: fixed_from_dz1
+  value: 0.5116054474980484
+
+training:
+  n_jobs: -1
+  bootstrap_iterations: 2000
+
+quality_gate:
+  min_pr_auc: 0.32
+  min_roc_auc: 0.75
+  promotion_min_pr_auc_delta: 0.0
+  promotion_max_roc_auc_drop: 0.01
+  promotion_max_recall_drop: 0.05
+
+monitoring:
+  drift_window: 500
+  drift_min_rows: 30
+  psi_warning: 0.10
+  psi_drift: 0.20
+  drift_share_trigger: 0.20
+  min_feedback: 100
+  pr_auc_drop_trigger: 0.05
+  recall_drop_trigger: 0.10
+  drift_pr_auc_drop_trigger: 0.02
+
+mlflow:
+  tracking_uri: file:./mlruns
+  experiment: mi-mortality

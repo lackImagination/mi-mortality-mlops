@@ -1,0 +1,127 @@
+schema: '2.0'
+stages:
+  download:
+    cmd: python -m src.data download
+    params:
+      params.yaml:
+        data.sha256: 
+          d3bf6a8cc162f592a7376c7238b8f92b97a529ac6be6f461095b9071ec1647a4
+        data.url: 
+          https://archive.ics.uci.edu/static/public/579/myocardial+infarction+complications.zip
+    outs:
+    - path: data/raw/MI.data
+      hash: md5
+      md5: ddd158944c1949fcf5f89cf1400fdfee
+      size: 452341
+  prepare:
+    cmd: python -m src.data prepare
+    deps:
+    - path: data/raw/MI.data
+      hash: md5
+      md5: ddd158944c1949fcf5f89cf1400fdfee
+      size: 452341
+    - path: src/data.py
+      hash: md5
+      md5: 9fc969988350d18cc3f9f2f1dabdfe9b
+      size: 3683
+    - path: src/features.py
+      hash: md5
+      md5: cea02027f0fdcec699329aae353680d5
+      size: 4395
+    params:
+      params.yaml:
+        seed: 42
+        split.test_size: 0.2
+    outs:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: 4a0a41d7187adc90ad2fcda2792a3160
+      size: 120877
+    - path: data/processed/train.csv
+      hash: md5
+      md5: dada24497018f7095134dbb223f7d1b4
+      size: 478589
+    - path: data/reference/reference.csv
+      hash: md5
+      md5: 88a6ef337a8ef3a94b99270b4551c814
+      size: 475862
+    - path: metrics/data.json
+      hash: md5
+      md5: 3934563006084eabc3922b709a703023
+      size: 458
+  train:
+    cmd: python -m src.train
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: 4a0a41d7187adc90ad2fcda2792a3160
+      size: 120877
+    - path: data/processed/train.csv
+      hash: md5
+      md5: dada24497018f7095134dbb223f7d1b4
+      size: 478589
+    - path: src/config.py
+      hash: md5
+      md5: 332eccc92132a501199526f3cee06583
+      size: 242
+    - path: src/features.py
+      hash: md5
+      md5: cea02027f0fdcec699329aae353680d5
+      size: 4395
+    - path: src/model.py
+      hash: md5
+      md5: 6da4f61fd41154cc83f40c9ac5f4efe9
+      size: 2759
+    - path: src/train.py
+      hash: md5
+      md5: 536944c103fceb494eb8cfcbbd245d34
+      size: 9456
+    - path: src/transformers.py
+      hash: md5
+      md5: 5c172bd95527d57b3ddaafec2ac22095
+      size: 824
+    params:
+      params.yaml:
+        mlflow:
+          tracking_uri: file:./mlruns
+          experiment: mi-mortality
+        model:
+          type: hist_gradient_boosting
+          class_weight: balanced
+          learning_rate: 0.038471898492485085
+          max_iter: 200
+          max_leaf_nodes: 15
+          min_samples_leaf: 20
+          l2_regularization: 2.339586455122247
+          sparse_threshold: 0.6
+        quality_gate:
+          min_pr_auc: 0.32
+          min_roc_auc: 0.75
+          promotion_min_pr_auc_delta: 0.0
+          promotion_max_roc_auc_drop: 0.01
+          promotion_max_recall_drop: 0.05
+        seed: 42
+        split.cv_folds: 5
+        threshold:
+          strategy: fixed_from_dz1
+          value: 0.5116054474980484
+        training:
+          n_jobs: -1
+          bootstrap_iterations: 2000
+    outs:
+    - path: metrics/cv_metrics.json
+      hash: md5
+      md5: 1fba837f746ca3f8e128ba93a770a54d
+      size: 1385
+    - path: metrics/final_metrics.json
+      hash: md5
+      md5: 584ef825ea03ffd74fa8906b33471440
+      size: 1371
+    - path: models/metadata.json
+      hash: md5
+      md5: 4470d80e091f54727dab523c3af02897
+      size: 5167
+    - path: models/model.joblib
+      hash: md5
+      md5: c3e6aff246fc3be191cce1a42fbee4ea
+      size: 396638
